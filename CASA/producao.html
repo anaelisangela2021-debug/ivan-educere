@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Autro - Produtividade e Logística Industrial</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        :root { --branco: #ffffff; --azul: #004080; --vermelho: #e60000; --gelo: #f4f4f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--gelo); margin: 0; }
+        
+        /* Identidade Autro: 30% Azul */
+        header { background: var(--azul); color: white; padding: 15px 40px; display: flex; justify-content: space-between; border-bottom: 4px solid var(--vermelho); }
+        .nav-fluxo { background: #e0e0e0; display: flex; padding: 0 40px; border-bottom: 1px solid #ccc; overflow-x: auto; gap: 5px; }
+        .aba { padding: 14px 20px; cursor: pointer; font-weight: bold; font-size: 0.75rem; white-space: nowrap; color: #555; background: none; border: none; transition: 0.3s; }
+        .aba.active { background: var(--branco); color: var(--azul); border-top: 3px solid var(--azul); }
+
+        /* Área de Dados: 60% Branco */
+        main { padding: 25px; max-width: 1500px; margin: auto; }
+        .card { background: var(--branco); padding: 20px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: var(--azul); color: white; padding: 10px; text-align: left; font-size: 0.8rem; }
+        td { padding: 11px; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+
+        /* Ações: 10% Vermelho e Lixeira */
+        .btn-acao { background: var(--vermelho); color: white; border: none; padding: 7px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.7rem; text-transform: uppercase; }
+        .btn-lixeira { background: #333; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.7rem; }
+        .btn-lixeira:hover { background: #000; }
+        .filter-box { background: #eef2f7; padding: 12px; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: center; font-size: 0.8rem; }
+        .badge { padding: 3px 6px; border-radius: 4px; font-weight: bold; font-size: 0.7rem; }
+        .secao-aba { display: none; }
+        
+        /* Destaque visual na Fila de Produtos para itens com agendamento */
+        .linha-agendada { background-color: #fffde7 !important; border-left: 4px solid #ffcc00; }
+        .btn-video { background: #28a745; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.7rem; }
+        .btn-presencial { background: #fd7e14; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-weight: bold; font-size: 0.7rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div><h2 style="margin:0">AUTRO PRODUÇÃO</h2><small>Fábrica Campo Mourão | Gestão Consolidada</small></div>
+    <button onclick="window.location.href='index.html'" style="color:white; background:none; border:1px solid white; cursor:pointer; padding:8px 15px; border-radius:5px">SAIR</button>
+</header>
+
+<div class="nav-fluxo">
+    <button class="aba active" onclick="tab('aba-vid', this)" style="border-right: 2px solid #ccc">📞 SUPORTE E AGENDA</button>
+    <button class="aba" onclick="tab('aba-aguarda', this)">FILA DE PRODUTOS (LBC)</button>
+    <button class="aba" onclick="tab('aba-fazendo', this)">PRODUZINDO (ATIVO)</button>
+    <button class="aba" onclick="tab('aba-fim', this)">FINALIZADAS (ESTOQUE)</button>
+    <button class="aba" onclick="tab('aba-env', this)">ENVIADAS (HISTÓRICO)</button>
+</div>
+
+<main>
+    <div id="aba-vid" class="secao-aba" style="display:block">
+        <div class="card" style="border-top: 5px solid #28a745;">
+            <h4>Fila de Consultorias e Agendamentos</h4>
+            <table id="t-vid">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Pedido</th>
+                        <th>Tipo</th>
+                        <th>Data / Horário</th>
+                        <th>Conectar / Local</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="aba-aguarda" class="secao-aba">
+        <div class="card">
+            <h4>Pedidos Aguardando Início</h4>
+            <div class="filter-box">
+                <b>Origem:</b> <select id="f-ag-port" onchange="render()"><option value="TUDO">Tudo</option><option value="Sim">Catálogo</option><option value="Não">Fora</option></select>
+                <b>Peça Téc.:</b> <select id="f-ag-item" onchange="render()">
+                    <option value="TUDO">Todas</option>
+                    <option>ECU</option><option>Catalisador</option><option>Bateria</option><option>Tacógrafo</option><option>DPF</option>
+                </select>
+            </div>
+            <table id="t-ag"><thead><tr><th>Cliente</th><th>Peças</th><th>Tipo</th><th>Agendamento</th><th>Ação</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+
+    <div id="aba-fazendo" class="secao-aba">
+        <div class="card">
+            <h4>Bancada Ativa: Em Fabricação</h4>
+            <div class="filter-box"><b>Filtrar Produção:</b> <select id="f-fz-port" onchange="render()"><option value="TUDO">Mostrar Todos</option><option value="Sim">Catálogo</option><option value="Não">Fora</option></select></div>
+            <table id="t-fz"><thead><tr><th>Cliente</th><th>Pedido</th><th>Tipo</th><th>Ação</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+
+    <div id="aba-fim" class="secao-aba">
+        <div class="card">
+            <h4>Estoque de Saída (Prontos)</h4>
+            <div class="filter-box"><b>Filtrar Estoque:</b> <select id="f-fm-port" onchange="render()"><option value="TUDO">Ver Tudo</option><option value="Sim">Catálogo</option><option value="Não">Fora</option></select></div>
+            <table id="t-fm"><thead><tr><th>Cliente</th><th>Finalizado</th><th>Origem</th><th>Ação</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+
+    <div id="aba-env" class="secao-aba">
+        <div class="card">
+            <h4>Histórico de Logística e Despacho</h4>
+            <div class="filter-box"><b>Filtrar Histórico:</b> <select id="f-ev-port" onchange="render()"><option value="TUDO">Todos os Envios</option><option value="Sim">Catálogo</option><option value="Não">Fora</option></select></div>
+            <table id="t-ev"><thead><tr><th>Cliente</th><th>Conteúdo Enviado</th><th>Origem</th><th>Data Saída</th><th>Ação</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+</main>
+
+<script>
+    function tab(id, el) { $('.secao-aba').hide(); $('.aba').removeClass('active'); $('#' + id).show(); $(el).addClass('active'); render(); }
+
+    function render() {
+        const db = JSON.parse(localStorage.getItem('autro_db') || "[]");
+        const fA_p = $('#f-ag-port').val(), fA_i = $('#f-ag-item').val();
+        const fF_p = $('#f-fz-port').val(), fM_p = $('#f-fm-port').val(), fE_p = $('#f-ev-port').val();
+        
+        $('tbody').empty();
+
+        db.forEach((it, i) => {
+            let rowBase = `<tr><td>${it.cli}</td><td>${it.peca}</td>`;
+            let badge = it.port === 'Sim' ? '<span class="badge" style="background:#d1ecf1; color:#0c5460">Catálogo</span>' : '<span class="badge" style="background:#fff3cd; color:#856404">Fora</span>';
+
+            // Padronização para compatibilidade retroativa com cadastros antigos
+            let tipoAtend = it.tipo_atendimento || (it.video === true ? "VIDEO" : "NENHUM");
+            let dataAtend = it.agendamento_data || "";
+            let horaAtend = it.agendamento_hora || "";
+
+            // Formatação amigável da data (transforma AAAA-MM-DD em DD/MM/AAAA)
+            let dataFormatada = dataAtend ? dataAtend.split('-').reverse().join('/') : "";
+            let dataHoraTexto = dataAtend ? `${dataFormatada} às ${horaAtend}` : "Não agendado";
+
+            // 1. POPULA A NOVA ABA DE SUPORTE E AGENDA (Caso possua algum agendamento ativo)
+            if (tipoAtend !== "NENHUM") {
+                let colConexao = "";
+                let colTipo = "";
+                
+                if(tipoAtend === "VIDEO") {
+                    colTipo = `<span class="badge" style="background:#d4edda; color:#155724">📹 Vídeo Chamada</span>`;
+                    colConexao = `<button class="btn-video" onclick="window.open('https://meet.jit.si/AutroCM')">ABRIR SALA</button>`;
+                } else if(tipoAtend === "PRESENCIAL") {
+                    colTipo = `<span class="badge" style="background:#ffeeba; color:#856404">🏢 Presencial</span>`;
+                    colConexao = `<span class="btn-presencial">FABRICA CM</span>`;
+                }
+
+                $('#t-vid tbody').append(`
+                    <tr>
+                        <td>${it.cli}</td>
+                        <td>${it.peca}</td>
+                        <td>${colTipo}</td>
+                        <td><strong>${dataHoraTexto}</strong></td>
+                        <td>${colConexao}</td>
+                        <td><button class="btn-lixeira" onclick="upd(${i},{tipo_atendimento:'NENHUM', video:false})">CONCLUIR AGENDA</button></td>
+                    </tr>
+                `);
+            }
+
+            // 2. FILA LBC (Os agendados continuam aqui para produção, mas recebem uma cor de destaque)
+            if (it.status === 'LBC' && (fA_p === 'TUDO' || it.port === fA_p) && (fA_i === 'TUDO' || it.peca.includes(fA_i))) {
+                let classeDestaque = (tipoAtend !== "NENHUM") ? 'class="linha-agendada"' : '';
+                let rotuloAgenda = (tipoAtend !== "NENHUM") ? `<small style="color: #d63031; font-weight:bold;">⚠️ M.A - ${dataHoraTexto}</small>` : '---';
+                
+                $('#t-ag tbody').append(`
+                    <tr ${classeDestaque}>
+                        <td>${it.cli}</td>
+                        <td>${it.peca}</td>
+                        <td>${badge}</td>
+                        <td>${rotuloAgenda}</td>
+                        <td><button class="btn-acao" onclick="upd(${i},{status:'Produzindo'})">INICIAR</button></td>
+                    </tr>
+                `);
+            }
+            
+            // 3. PRODUZINDO
+            else if (it.status === 'Produzindo' && (fF_p === 'TUDO' || it.port === fF_p)) {
+                $('#t-fz tbody').append(rowBase + `<td>${badge}</td><td><button class="btn-acao" onclick="upd(${i},{status:'Finalizada'})">FINALIZAR</button></td></tr>`);
+            }
+            
+            // 4. FINALIZADAS
+            else if (it.status === 'Finalizada' && (fM_p === 'TUDO' || it.port === fM_p)) {
+                $('#t-fm tbody').append(rowBase + `<td>${badge}</td><td><button class="btn-acao" onclick="upd(${i},{status:'Enviada'})">DESPACHAR</button></td></tr>`);
+            }
+            
+            // 5. ENVIADAS COM LIXEIRA
+            else if (it.status === 'Enviada' && (fE_p === 'TUDO' || it.port === fE_p)) {
+                $('#t-ev tbody').append(`<tr><td>${it.cli}</td><td>${it.peca}</td><td>${badge}</td><td>${new Date().toLocaleDateString()}</td>
+                    <td><button class="btn-lixeira" onclick="apagar(${i})">🗑️ APAGAR</button></td></tr>`);
+            }
+        });
+    }
+
+    function apagar(idx) {
+        if(confirm("Deseja excluir este registro do histórico permanentemente?")) {
+            let db = JSON.parse(localStorage.getItem('autro_db') || "[]");
+            db.splice(idx, 1);
+            localStorage.setItem('autro_db', JSON.stringify(db));
+            render();
+        }
+    }
+
+    function upd(idx, obj) { 
+        let db = JSON.parse(localStorage.getItem('autro_db')||"[]"); 
+        Object.assign(db[idx], obj); 
+        localStorage.setItem('autro_db', JSON.stringify(db)); 
+        render(); 
+    }
+    
+    $(document).ready(render);
+</script>
+</body>
+</html>

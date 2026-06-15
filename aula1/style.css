@@ -1,0 +1,30 @@
+body {
+    margin: 25px;
+    font-family: Arial, sans-serif;
+    background-color: #b98af7;
+}
+
+/* Estilo do contêiner polaroid */
+div.polaroid {
+    width: 80%;
+    max-width: 400px; /* Limita o tamanho máximo */
+    background-color: white;
+    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2),
+                0 6px 20px 0 rgba(0, 0, 0, 0.19);
+    margin: auto;
+    margin-bottom: 25px;
+    border-radius: 5px;
+    overflow: hidden; /* Garante que bordas arredondadas funcionem na imagem */
+}
+
+/* Imagem ocupa toda a largura do contêiner */
+div.polaroid img {
+    width: 100%;
+    display: block;
+}
+
+/* Texto abaixo da imagem */
+div.container {
+    text-align: center;
+    padding: 10px 20px;
+}

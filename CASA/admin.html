@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Autro - Administrador Mestre</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        :root { --branco: #ffffff; --azul: #004080; --vermelho: #e60000; --cinza: #f4f4f9; }
+        body { font-family: 'Segoe UI', sans-serif; display: flex; height: 100vh; margin: 0; background: var(--cinza); }
+        
+        /* Sidebar - 30% Azul Autro */
+        nav { width: 300px; background: var(--azul); color: white; display: flex; flex-direction: column; padding: 25px; box-sizing: border-box; border-right: 5px solid var(--vermelho); }
+        .nav-header { text-align: center; margin-bottom: 30px; }
+        
+        /* Temporizador Visível */
+        .temporizador-box { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 30px; border: 1px solid var(--vermelho); }
+        #relogio { font-size: 2.4rem; font-weight: bold; color: var(--branco); font-family: monospace; }
+        
+        /* Área Principal - 60% Branco/Gelo */
+        main { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .card { background: var(--branco); padding: 25px; border-radius: 12px; margin-bottom: 25px; border: 1px solid #ddd; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        h4 { color: var(--azul); margin-top: 0; border-bottom: 2px solid var(--cinza); padding-bottom: 10px; }
+        .btn-salvar { background: var(--azul); color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; text-transform: uppercase; transition: 0.3s; }
+        .btn-salvar:hover { filter: brightness(1.2); }
+        
+        /* Filtros de Setor */
+        .filtro-container { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn-filtro { background: #e0e0e0; color: #333; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: 0.2s; }
+        .btn-filtro.ativo { background: var(--azul); color: white; }
+        .btn-filtro:hover { filter: brightness(0.9); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { background: var(--azul); color: white; padding: 12px; text-align: left; font-size: 0.9rem; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.9rem; color: #333; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; }
+        .badge-atend { background: #e3f2fd; color: #0d47a1; }
+        .badge-prod { background: #fff3e0; color: #e65100; }
+        .badge-admin { background: #fce4ec; color: #880e4f; }
+        .badge-ativo { background: #d4edda; color: #155724; }
+        
+        footer { margin-top: auto; font-size: 0.7rem; opacity: 0.7; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-header">
+            <h2>AUTRO</h2>
+            <small>PAINEL DO ADMINISTRADOR</small>
+        </div>
+
+        <div class="temporizador-box">
+            <small>TEMPO REAL</small>
+            <div id="relogio">00:00:00</div>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <p><b>Thiago Mestre</b></p>
+            <small>ID: #001 (Root)</small>
+        </div>
+
+        <button onclick="window.location.href='index.html'" style="background:none; border:1px solid white; color:white; padding:10px; cursor:pointer; border-radius:6px; font-weight:bold;">SAIR DO SISTEMA</button>
+
+        <footer>
+            R. São José, 2829 - Jardim Vitoria<br>
+            Campo Mourão - PR, Brasil<br>
+            Contato: (44) 99760-0078
+        </footer>
+    </nav>
+
+    <main>
+        <div class="card" style="border-top: 5px solid var(--azul);">
+            <h4>🔑 Chaves de Cadastro do Dia (Sincronizadas com Login)</h4>
+            <p><small>Passe essas chaves para novos colaboradores realizarem o primeiro acesso hoje. Elas expiram à meia-noite.</small></p>
+            <div style="display:flex; justify-content:space-around; text-align:center; background:#eef2f7; padding: 15px; border-radius: 8px;">
+                <div><small>CHAVE ATENDIMENTO</small><br><b id="key-atend" style="font-size:2rem; color:var(--azul)">---</b></div>
+                <div><small>CHAVE PRODUÇÃO</small><br><b id="key-prod" style="font-size:2rem; color:var(--azul)">---</b></div>
+            </div>
+            <button class="btn-salvar" style="margin-top:15px; background: var(--vermelho);" onclick="gerarChavesDiarias()">🔄 FORÇAR NOVA CHAVE AGORA</button>
+        </div>
+
+        <div class="card" style="border-top: 5px solid var(--azul);">
+            <h4>👥 Equipe Registrada no Sistema</h4>
+            <p><small>Filtre os colaboradores ativos de acordo com a área de atuação:</small></p>
+            
+            <div class="filtro-container">
+                <button class="btn-filtro ativo" onclick="filtrarSetor('Todos', this)">Todos</button>
+                <button class="btn-filtro" onclick="filtrarSetor('Atendimento', this)">Atendimento</button>
+                <button class="btn-filtro" onclick="filtrarSetor('Produção', this)">Produção</button>
+                <button class="btn-filtro" onclick="filtrarSetor('Administrador', this)">Administradores</button>
+            </div>
+
+            <table>
+                <thead>
+                    <tr><th>Nome / Usuário</th><th>CPF</th><th>WhatsApp</th><th>Gmail</th><th>Setor</th><th>Status</th></tr>
+                </thead>
+                <tbody id="tabela-funcionarios">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h4>📊 Banco de Dados: Pedidos Consolidados</h4>
+            <table>
+                <thead>
+                    <tr><th>Cliente</th><th>Pedido</th><th>Vendedor</th><th>Portfólio</th><th>Estoque</th></tr>
+                </thead>
+                <tbody id="tabela-pedidos">
+                </tbody>
+            </table>
+            <div style="margin-top: 20px; text-align: right;">
+                <button onclick="alert('Exportando para Excel...')" style="background:var(--azul); color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:bold;">Exportar Relatório Excel</button>
+            </div>
+        </div>
+    </main>
+
+<script>
+    let filtroAtual = 'Todos';
+
+    // 1. FUNÇÃO DO RELÓGIO (TEMPORIZADOR VISÍVEL)
+    function atualizarRelogio() {
+        const agora = new Date();
+        const horaFormatada = agora.toLocaleTimeString('pt-BR');
+        $('#relogio').text(horaFormatada);
+        
+        if(horaFormatada === "00:00:00") gerarChavesDiarias();
+    }
+
+    // 2. GESTÃO DE CHAVES DIÁRIAS
+    function gerarChavesDiarias() {
+        const kAt = "AT-" + Math.floor(1000 + Math.random() * 9000);
+        const kPr = "PR-" + Math.floor(1000 + Math.random() * 9000);
+        
+        $('#key-atend').text(kAt);
+        $('#key-prod').text(kPr);
+
+        const chavesDoDia = { atendimento: kAt, producao: kPr };
+        localStorage.setItem('autro_chaves_dia', JSON.stringify(chavesDoDia));
+    }
+
+    function checarChavesExistentes() {
+        const chavesSalvas = localStorage.getItem('autro_chaves_dia');
+        if (chavesSalvas) {
+            const chaves = JSON.parse(chavesSalvas);
+            $('#key-atend').text(chaves.atendimento);
+            $('#key-prod').text(chaves.producao);
+        } else {
+            gerarChavesDiarias();
+        }
+    }
+
+    // 3. CONTROLE E RENDERIZAÇÃO DOS FILTROS DA EQUIPE
+    function filtrarSetor(setor, botao) {
+        filtroAtual = setor;
+        $('.btn-filtro').removeClass('ativo');
+        $(botao).addClass('ativo');
+        carregarFuncionarios();
+    }
+
+    function carregarFuncionarios() {
+        const usuarios = JSON.parse(localStorage.getItem('autro_usuarios') || "[]");
+        $('#tabela-funcionarios').empty();
+        
+        // Inclui a sua conta Root estaticamente na lista para controle de Administradores
+        let listaCompleta = [
+            { nome: "Thiago Mestre", cpf: "---", telefone: "(44) 99760-0078", email: "thiago.mestre@gmail.com", setor: "Administrador", status: "Ativo" },
+            ...usuarios
+        ];
+
+        // Aplica o filtro selecionado pelo clique do botão
+        let usuariosFiltrados = listaCompleta;
+        if (filtroAtual !== 'Todos') {
+            usuariosFiltrados = listaCompleta.filter(u => u.setor === filtroAtual);
+        }
+        
+        if(usuariosFiltrados.length === 0) {
+            $('#tabela-funcionarios').append('<tr><td colspan="6" style="text-align:center; color:#777;">Nenhum funcionário encontrado neste setor.</td></tr>');
+            return;
+        }
+
+        usuariosFiltrados.forEach((user) => {
+            // Define o design da etiqueta de setor baseado na área
+            let classeSetor = "badge-atend";
+            if (user.setor === "Produção") classeSetor = "badge-prod";
+            if (user.setor === "Administrador") classeSetor = "badge-admin";
+
+            $('#tabela-funcionarios').append(`
+                <tr>
+                    <td><b>${user.nome}</b></td>
+                    <td>${user.cpf || '---'}</td>
+                    <td>${user.telefone || '---'}</td>
+                    <td>${user.email || '---'}</td>
+                    <td><span class="badge ${classeSetor}">${user.setor}</span></td>
+                    <td><span class="badge badge-ativo">${user.status}</span></td>
+                </tr>
+            `);
+        });
+    }
+
+    // 4. VISUALIZAÇÃO DO BANCO DE DADOS DE PEDIDOS
+    function carregarBancoPedidos() {
+        const pedidos = JSON.parse(localStorage.getItem('autro_db') || "[]");
+        $('#tabela-pedidos').empty();
+        
+        if(pedidos.length === 0){
+             $('#tabela-pedidos').append('<tr><td colspan="5" style="text-align:center; color:#777;">Nenhum pedido integrado no banco local.</td></tr>');
+             return;
+        }
+
+        pedidos.forEach(p => {
+            const statusPort = p.port === 'Não' ? '<b style="color:var(--vermelho)">FORA</b>' : 'Sim';
+            $('#tabela-pedidos').append(`
+                <tr>
+                    <td>${p.cli}</td>
+                    <td>${p.peca}</td>
+                    <td>${p.vendedor || 'Atendimento'}</td>
+                    <td>${statusPort}</td>
+                    <td>${p.estoque || 'Aguardando'}</td>
+                </tr>
+            `);
+        });
+    }
+
+    $(document).ready(() => {
+        checarChavesExistentes();
+        carregarFuncionarios();
+        carregarBancoPedidos();
+        setInterval(atualizarRelogio, 1000);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+#resultado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.cartao {
+  background: #f0f4f8;
+  border-radius: 12px;
+  padding: 16px;
+  width: 160px;
+  text-align: center;
+}
+
+.cartao img {
+  width: 100%;
+  border-radius: 8px;
+}

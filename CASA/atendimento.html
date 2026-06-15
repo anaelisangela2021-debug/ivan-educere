@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Autro - Atendimento Campo Mourão</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+    <style>
+        :root { --branco: #ffffff; --azul: #004080; --vermelho: #e60000; --gelo: #f4f4f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--gelo); margin: 0; color: #333; }
+        header { background: var(--azul); color: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--vermelho); }
+        main { padding: 25px; max-width: 1200px; margin: auto; }
+        .card { background: var(--branco); padding: 30px; border-radius: 12px; border: 1px solid #ddd; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+        label { display: block; font-weight: bold; font-size: 0.8rem; color: var(--azul); margin-bottom: 5px; }
+        input, select { width: 100%; padding: 11px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 0.9rem; }
+        .btn-lbc { background: var(--vermelho); color: white; border: none; padding: 15px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; text-transform: uppercase; margin-top: 20px; }
+        .btn-add { background: var(--azul); color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; }
+        .carrinho { background: #fefefe; border: 1px solid #eee; padding: 15px; border-radius: 8px; margin-top: 15px; }
+        .item-row { padding: 5px 0; border-bottom: 1px dotted #ccc; font-size: 0.85rem; }
+        footer { text-align: center; padding: 20px; font-size: 0.8rem; color: #777; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div><h2 style="margin:0">AUTRO</h2><small>Campo Mourão - PR | Unidade Industrial</small></div>
+    <button onclick="window.location.href='index.html'" style="color:white; background:none; border:1px solid white; cursor:pointer; padding:8px 15px; border-radius:5px">SAIR</button>
+</header>
+
+<main>
+    <div class="card">
+        <h4>1. Identificação do Cliente</h4>
+        <div class="grid">
+            <div><label>CPF:</label><input type="text" class="cpf" id="c_cpf" placeholder="000.000.000-00"></div>
+            <div><label>CNPJ:</label><input type="text" class="cnpj" id="c_cnpj" placeholder="00.000.000/0000-00"></div>
+        </div>
+        <button class="btn-add" onclick="abrirAtendimento()">IDENTIFICAR E PROSSEGUIR</button>
+
+        <div id="secao-completa" style="display:none; margin-top: 20px;">
+            <hr>
+            <h4>2. Dados de Contato</h4>
+            <div class="grid">
+                <div style="grid-column: span 2;"><label>Nome Completo / Razão Social:</label><input type="text" id="c_nome"></div>
+                <div><label>Telefone / WhatsApp:</label><input type="text" class="phone" id="c_tel"></div>
+                <div><label>E-mail (Gmail):</label><input type="email" id="c_email" placeholder="cliente@gmail.com"></div>
+            </div>
+
+            <h4 style="margin-top:20px">3. Localização (Nacional e Internacional)</h4>
+            <div class="grid">
+                <div><label>CEP (Apenas Brasil):</label><input type="text" class="cep" id="c_cep" placeholder="Busca automática"></div>
+                <div style="grid-column: span 2;"><label>Endereço / Logradouro:</label><input type="text" id="c_rua" placeholder="Rua, Avenida ou Distrito"></div>
+                <div><label>Número:</label><input type="text" id="c_num" placeholder="Nº"></div>
+                <div>
+                    <label>Estado (UF):</label>
+                    <select id="c_uf" onchange="toggleUfManual()">
+                        <option value="">-- Selecione o Estado --</option>
+                        <option value="EXTERIOR">*** FORA DO BRASIL / OUTRO ***</option>
+                        <option value="AC">Acre</option><option value="AL">Alagoas</option><option value="AP">Amapá</option>
+                        <option value="AM">Amazonas</option><option value="BA">Bahia</option><option value="CE">Ceará</option>
+                        <option value="DF">Distrito Federal</option><option value="ES">Espírito Santo</option><option value="GO">Goiás</option>
+                        <option value="MA">Maranhão</option><option value="MT">Mato Grosso</option><option value="MS">Mato Grosso do Sul</option>
+                        <option value="MG">Minas Gerais</option><option value="PA">Pará</option><option value="PB">Paraíba</option>
+                        <option value="PR">Paraná</option><option value="PE">Pernambuco</option><option value="PI">Piauí</option>
+                        <option value="RJ">Rio de Janeiro</option><option value="RN">Rio Grande do Norte</option><option value="RS">Rio Grande do Sul</option>
+                        <option value="RO">Rondônia</option><option value="RR">Roraima</option><option value="SC">Santa Catarina</option>
+                        <option value="SP">São Paulo</option><option value="SE">Sergipe</option><option value="TO">Tocantins</option>
+                    </select>
+                </div>
+                <!-- CAMPO PARA ESCREVER ESTADOS/PAÍSES DE FORA SOLICITADO -->
+                <div id="box-uf-manual" style="display:none">
+                    <label>Descreva o Estado/País:</label>
+                    <input type="text" id="c_uf_ext" placeholder="Ex: Florida - EUA ou Luanda - Angola">
+                </div>
+            </div>
+
+            <hr>
+            <h4>4. Peças e Portfólio Autro</h4>
+            <div class="grid" style="background: #eef2f7; padding: 15px; border-radius: 8px;">
+                <div>
+                    <label>Selecione a Peça:</label>
+                    <select id="sel_peca" onchange="if(this.value=='FORA') $('#box-m').show(); else $('#box-m').hide();">
+                        <option value="">-- Selecione --</option>
+                        <option>Módulo de injeção eletrônica (ECU)</option>
+                        <option>Módulo de comando do motor</option>
+                        <option>Catalisador</option>
+                        <option>Filtro de partículas (DPF)</option>
+                        <option>Farol de LED</option>
+                        <option>Bateria</option>
+                        <option>Pneu</option>
+                        <option>Roda</option>
+                        <option>Tacógrafo</option>
+                        <option>Bomba de ar</option>
+                        <option>Compressor de freio</option>
+                        <option value="FORA">-- PEÇA FORA DO CATÁLOGO --</option>
+                    </select>
+                </div>
+                <div id="box-m" style="display:none"><label>Descreva a Peça Única:</label><input type="text" id="p_manual" placeholder="Ex: Carcaça Especial"></div>
+                <div style="align-self: end;"><button class="btn-add" style="margin-bottom:10px" onclick="adicionarAoPedido()">+ ADICIONAR ITEM</button></div>
+            </div>
+
+            <div class="carrinho" id="c-box" style="display:none">
+                <b>Lista de Itens para Produção:</b>
+                <div id="lista-visual"></div>
+            </div>
+
+            <hr>
+            <label><input type="checkbox" id="check_video"> <b>Agendar Vídeo Chamada (MeetJitsi)?</b></label>
+            <button class="btn-lbc" onclick="finalizarOS()">ENVIAR LBC PARA PRODUÇÃO</button>
+        </div>
+    </div>
+</main>
+
+<footer>Autro Campo Mourão: R. São José, 2829 - (44) 99760-0078</footer>
+
+<script>
+    let carrinhoOS = [];
+
+    $(document).ready(() => {
+        $('.cpf').mask('000.000.000-00');
+        $('.cnpj').mask('00.000.000/0000-00');
+        $('.cep').mask('00000-000');
+        $('.phone').mask('(00) 0 0000-0000');
+
+        // ViaCEP: Autocompletar endereço brasileiro [3, 4]
+        $('#c_cep').blur(function() {
+            const cep = $(this).val().replace(/\D/g, '');
+            if(cep) $.getJSON(`https://viacep.com.br/ws/${cep}/json/`, d => {
+                if(!d.erro) { 
+                    $('#c_rua').val(d.logradouro + ", " + d.bairro); 
+                    $('#c_uf').val(d.uf); 
+                    $('#c_num').focus(); 
+                }
+            });
+        });
+    });
+
+    function abrirAtendimento() {
+        if($('#c_cpf').val() || $('#c_cnpj').val()) $('#secao-completa').fadeIn();
+        else alert("Por favor, preencha um documento para identificar o cliente.");
+    }
+
+    // Lógica para estados fora do Brasil solicitada
+    function toggleUfManual() {
+        if($('#c_uf').val() === 'EXTERIOR') $('#box-uf-manual').show();
+        else $('#box-uf-manual').hide();
+    }
+
+    function adicionarAoPedido() {
+        let p = $('#sel_peca').val();
+        let cat = "Sim";
+        if(p === 'FORA') { p = "ÚNICA: " + $('#p_manual').val(); cat = "Não"; }
+        if(!p) return;
+
+        carrinhoOS.push({ nome: p, port: cat });
+        $('#c-box').show();
+        $('#lista-visual').append(`<div class="item-row">${p}</div>`);
+    }
+
+    function finalizarOS() {
+        if(!$('#c_num').val()) { alert("Preencha o número do endereço."); return; }
+        
+        let ufFinal = $('#c_uf').val();
+        if(ufFinal === 'EXTERIOR') ufFinal = $('#c_uf_ext').val(); // Captura o estado/país manual
+
+        const temEspecial = carrinhoOS.some(i => i.port === "Não");
+        const ordemServico = {
+            cli: $('#c_nome').val() + " (" + ufFinal + ")",
+            peca: carrinhoOS.map(i => i.nome).join(", "),
+            port: temEspecial ? "Não" : "Sim", // Sincronia com abas da produção [5]
+            video: $('#check_video').is(':checked'),
+            status: "LBC"
+        };
+
+        let db = JSON.parse(localStorage.getItem('autro_db') || "[]");
+        db.push(ordemServico);
+        localStorage.setItem('autro_db', JSON.stringify(db));
+
+        alert("PEDIDO GLOBAL ENVIADO COM SUCESSO!");
+        window.location.reload();
+    }
+</script>
+</body>
+</html>

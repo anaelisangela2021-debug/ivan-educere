@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Autro - Login de Segurança</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+    <style>
+        :root { --branco: #ffffff; --azul: #004080; --vermelho: #e60000; --gelo: #f4f4f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--gelo); margin: 0; display: flex; height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
+        .login-card { background: var(--branco); padding: 40px; border-radius: 12px; border: 1px solid #ddd; box-shadow: 0 4px 15px rgba(0,0,0,0.05); width: 100%; max-width: 400px; box-sizing: border-box; }
+        .logo-box { text-align: center; margin-bottom: 25px; border-bottom: 4px solid var(--vermelho); padding-bottom: 15px; }
+        .logo-box h2 { margin: 0; color: var(--azul); font-size: 2rem; letter-spacing: 2px; }
+        label { display: block; font-weight: bold; font-size: 0.8rem; color: var(--azul); margin-bottom: 5px; margin-top: 10px; }
+        input, select { width: 100%; padding: 11px; margin-bottom: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 0.9rem; }
+        .btn-entrar { background: var(--azul); color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; text-transform: uppercase; font-size: 0.9rem; margin-top: 15px; }
+        .btn-solicitar { background: none; color: #555; border: 1px solid #ccc; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; width: 100%; margin-top: 10px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 10; overflow-y: auto; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; width: 90%; max-width: 450px; box-sizing: border-box; margin: auto; }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="logo-box">
+        <h2>AUTRO</h2>
+        <small style="color:#777; font-weight: bold;">AUTENTICAÇÃO INDUSTRIAL</small>
+    </div>
+    
+    <form id="form-login" onsubmit="realizarLogin(event)">
+        <div>
+            <label>Usuário / Operador:</label>
+            <input type="text" id="l_usuario" required placeholder="Ex: Thiago Mestre ou operador">
+        </div>
+        <div>
+            <label>Senha de Acesso:</label>
+            <input type="password" id="l_senha" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-entrar">Entrar no Sistema</button>
+        <button type="button" class="btn-solicitar" onclick="$('#modal-cadastro').css('display','flex')">Primeiro Acesso (Usar Chave Diária)</button>
+    </form>
+</div>
+
+<div id="modal-cadastro" class="modal">
+    <div class="modal-content">
+        <h3 style="color:var(--azul); margin-top:0; border-bottom: 2px solid var(--vermelho); padding-bottom: 5px;">📝 Registro de Novo Usuário</h3>
+        <form onsubmit="registrarComChave(event)">
+            
+            <label>Chave de Acesso do Dia (Gerada no Admin):</label>
+            <input type="text" id="c_chave" required placeholder="Ex: AT-1234 ou PR-5678" style="background: #fff3cd; font-weight: bold; text-transform: uppercase;">
+
+            <label>Nome Completo (Seu login no sistema):</label>
+            <input type="text" id="c_nome" required placeholder="Ex: Carlos Andrade">
+            
+            <label>CPF:</label>
+            <input type="text" id="c_cpf" class="cpf" required placeholder="000.000.000-00">
+
+            <label>Telefone / WhatsApp:</label>
+            <input type="text" id="c_tel" class="phone" required placeholder="(44) 9 9999-9999">
+
+            <label>E-mail (Gmail):</label>
+            <input type="email" id="c_email" required placeholder="seu.nome@gmail.com">
+
+            <label>Setor de Trabalho:</label>
+            <select id="c_setor" required>
+                <option value="Atendimento">Atendimento / Comercial</option>
+                <option value="Produção">Produção / Fábrica</option>
+            </select>
+            
+            <label>Crie sua Senha Pessoal:</label>
+            <input type="password" id="c_senha" required placeholder="Defina sua senha secreta">
+            
+            <button type="submit" class="btn-entrar" style="background:var(--azul)">Validar e Ativar Conta</button>
+            <button type="button" class="btn-solicitar" onclick="$('#modal-cadastro').hide()">Cancelar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Inicializa as máscaras nos campos de cadastro
+    $(document).ready(() => {
+        $('.cpf').mask('000.000.000-00');
+        $('.phone').mask('(00) 0 0000-0000');
+    });
+
+    function realizarLogin(e) {
+        e.preventDefault();
+        const usuarioDigitado = $('#l_usuario').val().trim();
+        const senhaDigitada = $('#l_senha').val().trim();
+
+        // 1. CHECAGEM MASTER
+        if (usuarioDigitado === "Thiago Mestre" && senhaDigitada === "admin") {
+            alert("Acesso Master Autorizado!");
+            window.location.href = "admin.html";
+            return;
+        }
+
+        // 2. BUSCA USUÁRIOS NO LOCALSTORAGE
+        let usuarios = JSON.parse(localStorage.getItem('autro_usuarios') || "[]");
+        const conta = usuarios.find(u => u.nome.toLowerCase() === usuarioDigitado.toLowerCase());
+
+        if (conta) {
+            if (conta.senha === senhaDigitada) {
+                alert(`Conectado com sucesso! Setor: ${conta.setor}`);
+                if (conta.setor === "Atendimento") window.location.href = "atendimento.html";
+                if (conta.setor === "Produção") window.location.href = "producao.html";
+                return;
+            }
+        }
+        alert("Usuário ou senha incorretos.");
+    }
+
+    // NOVA FUNÇÃO: Valida a chave diária e cria o usuário direto
+    function registrarComChave(e) {
+        e.preventDefault();
+
+        const chaveDigitada = $('#c_chave').val().trim().toUpperCase();
+        const setorSelecionado = $('#c_setor').val();
+
+        // Recupera as chaves geradas pelo Administrador
+        const chavesDoSistema = JSON.parse(localStorage.getItem('autro_chaves_dia'));
+
+        if (!chavesDoSistema) {
+            alert("Erro: Nenhuma chave diária foi gerada pelo Administrador hoje. Peça ao Thiago Mestre para abrir o painel.");
+            return;
+        }
+
+        // Validação Inteligente: Verifica se a chave digitada bate com a chave do setor escolhido
+        if (setorSelecionado === "Atendimento" && chaveDigitada !== chavesDoSistema.atendimento) {
+            alert(`A chave informada não é válida para o setor de Atendimento!`);
+            return;
+        }
+        if (setorSelecionado === "Produção" && chaveDigitada !== chavesDoSistema.producao) {
+            alert(`A chave informada não é válida para o setor de Produção!`);
+            return;
+        }
+
+        // Se a chave estiver correta, prossegue com o cadastro
+        let usuarios = JSON.parse(localStorage.getItem('autro_usuarios') || "[]");
+        
+        const novoUsuario = {
+            nome: $('#c_nome').val().trim(),
+            cpf: $('#c_cpf').val(),
+            telefone: $('#c_tel').val(),
+            email: $('#c_email').val().trim(),
+            setor: setorSelecionado,
+            senha: $('#c_senha').val(), // O usuário escolhe a senha dele aqui
+            status: 'Ativo' // Entra direto como ativo porque usou a chave de segurança!
+        };
+
+        // Impede a criação de nomes duplicados
+        if (usuarios.some(u => u.nome.toLowerCase() === novoUsuario.nome.toLowerCase())) {
+            alert("Este nome de usuário já está cadastrado.");
+            return;
+        }
+
+        usuarios.push(novoUsuario);
+        localStorage.setItem('autro_usuarios', JSON.stringify(usuarios));
+        
+        alert("CONTA ATIVADA COM SUCESSO! Você já pode realizar o login com seu nome e senha.");
+        $('#modal-cadastro').hide();
+        $('#form-login')[0].reset();
+    }
+</script>
+
+</body>
+</html>

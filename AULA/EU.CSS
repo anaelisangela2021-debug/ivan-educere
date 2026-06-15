@@ -1,0 +1,13 @@
+body {
+    margin: 25px;
+    font-family: Arial, sans-serif;
+    background-color: #66fada;
+}
+
+div {
+  background-color: rgb(13, 209, 183);
+  width: 300px;
+  border: 15px solid rgb(97, 122, 235);
+  padding: 50px;
+  margin: 20px;
+}
